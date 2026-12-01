@@ -82,7 +82,7 @@ th button{border:0;background:none;padding:2px;min-height:0;color:var(--accent);
 <body>
 <main>
   <header><h1>중흥교회 교육부 출석부</h1><div id="status" role="status">구글 시트를 여는 중…</div></header>
-  <div id="gate" class="empty" hidden><p>선생님의 구글 계정으로 로그인해 주세요.</p><button id="login" class="primary">구글 계정으로 로그인</button></div>
+  <form id="gate" class="empty" hidden><p>교사용 비밀번호를 입력해 주세요. 이 기기에서는 한 번만 입력하면 됩니다.</p><div class="row"><input id="password" type="password" class="grow" autocomplete="current-password" aria-label="비밀번호"><button id="login" class="primary">들어가기</button></div></form>
   <div id="app">
   <div id="kind" role="group" aria-label="출석부 종류"><button data-kind="student">학생 출석부</button><button data-kind="teacher">교사 출석부</button></div>
   <nav role="tablist"><button role="tab" data-tab="check">출석 체크</button><button role="tab" data-tab="log">누적 기록</button><button role="tab" data-tab="people">학생 관리</button></nav>
@@ -114,11 +114,10 @@ th button{border:0;background:none;padding:2px;min-height:0;color:var(--accent);
     <div class="row"><p class="muted grow">구글 시트의 ‘인명부’에서 자동으로 불러옵니다. 학년은 구분 칸에 ‘초등부 2학년’처럼, 교사는 ‘교사’라고 적습니다.</p><button id="reload">명단 새로 불러오기</button></div>
     <div id="roster"></div>
   </section>
-  <button id="logout">로그아웃</button>
+  <button id="logout">이 기기에서 나가기</button>
   </div>
 </main>
 <script src="config.js"></script>
-<script src="core.js"></script>
 <script src="sheets.js"></script>
 <script src="app.js"></script>
 </body>

@@ -20,9 +20,9 @@ const empty = text => el('div',{className:'empty'},text);
 function status(msg, err) { $('status').textContent = msg; $('status').className = err ? 'err' : ''; }
 
 /* 시트 작업은 순서대로 하나씩 처리한다 */
-let chain = Promise.resolve(), user = '';
+let chain = Promise.resolve();
 function call(fn, ...args) {
-  const job = chain.then(async () => { const data = await Sheets.run(fn,args); people = data.people; user = data.user; loaded = true; return data.result; });
+  const job = chain.then(async () => { const data = await Sheets.run(fn,args); people = data.people; loaded = true; return data.result; });
   chain = job.catch(() => {}); return job;
 }
 async function act(fn, ...args) {
@@ -224,14 +224,22 @@ $('csv').onclick = () => {
 };
 
 async function refresh() {
-  try { await call('getData'); if (!busy) { if (!$('status').textContent.startsWith('저장 전')) status(`${user || '구글'} 계정으로 연결됨`); render(); } }
+  try { await call('getData'); if (!busy) { if (!$('status').textContent.startsWith('저장 전')) status('구글 시트에 연결됨'); render(); } }
   catch (e) { status('구글 시트를 열지 못했습니다. ' + (e?.message || ''), true); }
 }
 $('reload').onclick = async () => { status('인명부를 불러오는 중…'); await refresh(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !busy && !editing && !$('app').hidden) refresh(); });
-$('login').onclick = () => Sheets.login();
+$('gate').onsubmit = async e => {
+  e.preventDefault();
+  const password = $('password').value.trim(); if (!password) return;
+  Sheets.login(password);
+  $('login').disabled = true; status('확인하는 중…');
+  await refresh();
+  if (loaded && Sheets.ready()) { $('password').value = ''; $('gate').hidden = true; $('app').hidden = false; render(); }
+  $('login').disabled = false;
+};
 $('logout').onclick = () => { Sheets.logout(); location.reload(); };
-document.addEventListener('needlogin', () => { $('gate').hidden = false; $('app').hidden = true; status('다시 로그인해 주세요.', true); });
+document.addEventListener('needlogin', e => { $('gate').hidden = false; $('app').hidden = true; status(e.detail, true); });
 show('check');
 const problem = Sheets.start();
 if (problem) { $('gate').hidden = false; $('app').hidden = true; $('login').disabled = !Sheets.configured(); status(problem === 'login' ? '' : problem, problem !== 'login'); }
