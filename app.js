@@ -9,7 +9,7 @@ const longDate = s => `${+s.slice(5,7)}월 ${+s.slice(8)}일 주일`;
 /* 가장 최근 주일. 2027년 전이면 첫 주일 */
 const latest = () => Math.max(SUNDAYS.filter(d => d <= iso(new Date())).length-1, 0);
 let people = [], loaded = false, busy = false, tab = 'check', kind = 'student', week = latest(), picked = false, editing = null, deleting = null;
-const drafts = {}; /* 저장 전 결석 선택 */
+const drafts = {}; /* 저장 전 출석 선택 */
 
 function el(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
@@ -45,32 +45,34 @@ const label = p => mine().filter(o => o.name === p.name).length > 1 ? `${p.name}
 function renderCheck() {
   if (!picked) week = latest();
   const saved = recorded(week), all = mine(), gone = draft();
+  if (saved) all.forEach(p => { if (p.marks[week]) gone.delete(p.id); });
   $('date').replaceChildren(...SUNDAYS.map((d,i) => el('option',{value:i},longDate(d))));
   $('date').value = week;
   $('prev').disabled = week <= 0;
   $('next').disabled = week >= 51;
-  const absent = p => saved ? !p.marks[week] : gone.has(p.id);
-  const out = all.filter(absent);
+  const here = p => !!p.marks[week] || gone.has(p.id);
+  const came = all.filter(here), out = all.filter(p => !here(p));
   $('sum').style.gridTemplateColumns = 'repeat(3,1fr)';
   $('sum').replaceChildren(
+    el('div',{className:'ok'}, el('b',{},came.length), '출석'),
     el('div',{className:'no'}, el('b',{},out.length), '결석'),
-    el('div',{className:'ok'}, el('b',{},saved ? all.length-out.length : 0), '출석'),
     el('div',{className:'muted'}, el('b',{},all.length), '전체'));
-  $('absentees').textContent = out.length ? `결석: ${out.map(label).join(', ')}` : '';
-  $('done').disabled = busy || !loaded || !all.length || (saved && !gone.size);
-  $('done').textContent = saved ? (gone.size ? `선택한 결석 ${gone.size}명 반영` : '저장된 주일입니다') : `저장하기 (결석 ${out.length}명, 출석 ${all.length-out.length}명)`;
+  $('absentees').textContent = saved && out.length ? `결석: ${out.map(label).join(', ')}` : '';
+  $('done').disabled = busy || !loaded || !gone.size;
+  $('done').textContent = saved ? (gone.size ? `선택한 출석 ${gone.size}명 반영` : '저장된 주일입니다') : `저장하기 (출석 ${came.length}명, 결석 ${out.length}명)`;
   if (!loaded) return $('list').replaceChildren(empty('명단을 불러오는 중입니다.'));
   const q = $('find').value.trim(), list = all.filter(p => p.name.includes(q));
   if (!list.length) return $('list').replaceChildren(empty(all.length ? '찾는 이름이 없습니다.' : `인명부에 ${KIND[kind]}가 없습니다. 인명부 시트에 적거나 관리 탭에서 등록해 주세요.`.replace('학생가','학생이')));
   $('list').replaceChildren(el('ul',{}, ...list.map(p => {
-    const a = absent(p);
-    const b = el('button',{className:'no',disabled:busy,onclick:() => {
-      if (recorded(week)) { gone.delete(p.id); act('setMark',SUNDAYS[week],p.id,a); }
-      else { a ? gone.delete(p.id) : gone.add(p.id); status('저장 전입니다. 아래의 저장 버튼을 눌러 주세요.'); render(); }
-    }}, el('span',{},'×'), '결석');
-    b.dataset.k = 'a'; b.setAttribute('aria-pressed',String(a)); b.setAttribute('aria-label',`${p.name} 결석`);
-    return el('li',{className:a?'absent':''}, el('div',{className:'name'}, el('b',{},label(p)),
-      el('small',{},[kind === 'student' ? group(p) : '', a ? '결석' : saved ? '출석' : '저장 전'].filter(Boolean).join(' · '))), el('div',{className:'marks'},b));
+    const on = here(p);
+    const b = el('button',{className:'ok',disabled:busy,onclick:() => {
+      if (gone.has(p.id)) { gone.delete(p.id); render(); }
+      else if (recorded(week)) act('setMark',SUNDAYS[week],p.id,!on);
+      else { gone.add(p.id); status('저장 전입니다. 아래의 저장 버튼을 눌러 주세요.'); render(); }
+    }}, el('span',{},'○'), '출석');
+    b.dataset.k = 'p'; b.setAttribute('aria-pressed',String(on)); b.setAttribute('aria-label',`${p.name} 출석`);
+    return el('li',{className:on?'present':''}, el('div',{className:'name'}, el('b',{},label(p)),
+      el('small',{},[kind === 'student' ? group(p) : '', gone.has(p.id) ? '출석 (저장 전)' : on ? '출석' : saved ? '결석' : '체크 안 함'].filter(Boolean).join(' · '))), el('div',{className:'marks'},b));
   })));
 }
 
@@ -147,7 +149,7 @@ $('date').onchange = e => move(+e.target.value);
 $('find').oninput = $('period').onchange = render;
 $('done').onclick = async () => {
   const key = kind+week, ids = [...draft()];
-  const {ok} = await act('saveWeek',SUNDAYS[week],kind,ids);
+  const {ok} = await act('savePresent',SUNDAYS[week],kind,ids);
   if (ok) { delete drafts[key]; render(); }
 };
 

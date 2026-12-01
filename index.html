@@ -78,6 +78,7 @@ th button{border:0;background:none;padding:2px;min-height:0;color:var(--accent);
 </style>
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <style>#app{display:flex;flex-direction:column;gap:16px}#gate p{margin-top:0}main{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(40px,env(safe-area-inset-bottom))}input,select,textarea{font-size:16px}button{touch-action:manipulation}</style>
+<style>.marks button[data-k="p"]{width:110px;min-height:46px;border-color:var(--ok)}.marks button.ok[aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}li.present{box-shadow:inset 0 0 0 2px var(--ok)}</style>
 </head>
 <body>
 <main>
@@ -94,13 +95,13 @@ th button{border:0;background:none;padding:2px;min-height:0;color:var(--accent);
     <input id="find" placeholder="이름 찾기" aria-label="이름 찾기">
     <div id="list"></div>
     <button id="done" class="primary"></button>
-    <p class="muted">결석한 사람만 누른 뒤 저장하면 나머지는 출석(☑)으로 시트에 표시됩니다. 저장한 뒤에는 누를 때마다 바로 반영됩니다.</p>
+    <p class="muted">출석한 사람만 누른 뒤 저장하세요. 누르지 않은 사람은 결석(☐)입니다. 저장한 뒤에는 누를 때마다 바로 반영됩니다.</p>
   </section>
 
   <section id="log" hidden>
     <div class="row"><select id="period" aria-label="기간"></select><span class="grow"></span><button id="csv">엑셀용 파일(CSV) 받기</button></div>
     <div id="table"></div>
-    <p class="muted">× 결석, ○ 출석. 저장한 주일만 계산합니다. 중간에 등록한 사람은 등록 전 주일도 결석으로 계산됩니다.</p>
+    <p class="muted">○ 출석, × 결석. 저장한 주일만 계산합니다. 중간에 등록한 사람은 등록 전 주일도 결석으로 계산됩니다.</p>
   </section>
 
   <section id="people" hidden>
