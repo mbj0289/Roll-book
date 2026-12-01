@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f4b9b">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="교육부 출석부">
+<title>중흥교회 교육부 출석부</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js" defer></script>
+<style>
+/* 레이아웃: 한 열의 출석부. 상단 탭 3개, 학생 한 줄에 ○ △ × 도장 */
+:root{--bg:#f5f7fb;--surface:#fff;--ink:#1c2745;--muted:#626c87;--line:#d9dfec;--accent:#2f4b9b;--on:#fff;
+--ok:#1f7a55;--late:#9a6200;--no:#b43b45;
+--head:'Gowun Dodum',sans-serif;--body:'IBM Plex Sans KR',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11162a;--surface:#1a2139;--ink:#e8ecf7;--muted:#9da7c4;--line:#303a5a;--accent:#9db2f5;--on:#11162a;--ok:#62cfa0;--late:#e9b45c;--no:#f2909a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11162a;--surface:#1a2139;--ink:#e8ecf7;--muted:#9da7c4;--line:#303a5a;--accent:#9db2f5;--on:#11162a;--ok:#62cfa0;--late:#e9b45c;--no:#f2909a;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body)}
+main{max-width:760px;margin:0 auto;padding-block:24px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+h1{font:400 clamp(23px,7vw,30px)/1.25 var(--head);margin:0;word-break:keep-all}
+h2{font:400 19px var(--head);margin:0}
+.muted{color:var(--muted);font-size:13px;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-height:40px}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:500}
+button.danger{color:var(--no)}
+input,select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;min-width:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav{display:flex;border-bottom:2px solid var(--line)}
+nav button{flex:1;border:0;border-radius:0;background:none;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px}
+nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:700}
+section{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grow{flex:1}
+#kind{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#kind button{min-height:48px;font-weight:700}
+#kind button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.chips button{border-radius:20px;min-height:34px;padding:4px 14px}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border:1px solid var(--line);border-radius:10px;text-align:center;padding:10px 0}
+.sum b{display:block;font:400 24px var(--head);font-variant-numeric:tabular-nums}
+.ok{color:var(--ok)}.late{color:var(--late)}.no{color:var(--no)}
+ul{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+.name{flex:1;min-width:90px;overflow-wrap:anywhere}.name b{font-weight:500;font-size:16px}.name small{display:block;color:var(--muted)}
+.marks{display:flex;gap:6px}
+.marks button{width:64px;padding:4px 0;line-height:1.2;font-size:12px}
+.marks span{display:block;font-size:19px}
+.marks button[aria-pressed="true"]{color:var(--surface);font-weight:700}
+.marks button[data-k="a"]{width:96px;font-size:13px;border-color:var(--no)}
+li.absent{box-shadow:inset 0 0 0 2px var(--no)}
+#done{width:100%;min-height:48px}
+#absentees{margin:0}
+#preview:empty{display:none}
+.marks button.late[aria-pressed="true"]{background:var(--late);border-color:var(--late)}
+.marks button.no[aria-pressed="true"]{background:var(--no);border-color:var(--no)}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:28px 16px;text-align:center;color:var(--muted)}
+.scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center}
+th{font-weight:500;font-size:13px}
+th:first-child,td:first-child{position:sticky;left:0;background:var(--surface);text-align:left}
+th button{border:0;background:none;padding:2px;min-height:0;color:var(--accent);text-decoration:underline}
+#status{font-size:13px;color:var(--muted);min-height:20px}
+#status.err{color:var(--no);font-weight:500}
+#add input{flex:1 1 130px}
+#preview ul{max-height:260px;overflow:auto;margin-bottom:8px}
+.marks button[data-k="a"]{width:110px;min-height:46px}
+</style>
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<style>#app{display:flex;flex-direction:column;gap:16px}#gate p{margin-top:0}main{padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(40px,env(safe-area-inset-bottom))}input,select,textarea{font-size:16px}button{touch-action:manipulation}</style>
+</head>
+<body>
+<main>
+  <header><h1>중흥교회 교육부 출석부</h1><div id="status" role="status">구글 시트를 여는 중…</div></header>
+  <div id="gate" class="empty" hidden><p>선생님의 구글 계정으로 로그인해 주세요.</p><button id="login" class="primary">구글 계정으로 로그인</button></div>
+  <div id="app">
+  <div id="kind" role="group" aria-label="출석부 종류"><button data-kind="student">학생 출석부</button><button data-kind="teacher">교사 출석부</button></div>
+  <nav role="tablist"><button role="tab" data-tab="check">출석 체크</button><button role="tab" data-tab="log">누적 기록</button><button role="tab" data-tab="people">학생 관리</button></nav>
+
+  <section id="check">
+    <div class="row"><button id="prev" aria-label="이전 주일">‹</button><select id="date" class="grow" aria-label="출석 주일"></select><button id="next" aria-label="다음 주일">›</button><button id="thisweek">이번 주일</button></div>
+    <div class="sum" id="sum"></div>
+    <p id="absentees" role="status"></p>
+    <input id="find" placeholder="이름 찾기" aria-label="이름 찾기">
+    <div id="list"></div>
+    <button id="done" class="primary"></button>
+    <p class="muted">결석한 사람만 누른 뒤 저장하면 나머지는 출석(☑)으로 시트에 표시됩니다. 저장한 뒤에는 누를 때마다 바로 반영됩니다.</p>
+  </section>
+
+  <section id="log" hidden>
+    <div class="row"><select id="period" aria-label="기간"></select><span class="grow"></span><button id="csv">엑셀용 파일(CSV) 받기</button></div>
+    <div id="table"></div>
+    <p class="muted">× 결석, ○ 출석. 저장한 주일만 계산합니다. 중간에 등록한 사람은 등록 전 주일도 결석으로 계산됩니다.</p>
+  </section>
+
+  <section id="people" hidden>
+    <h2 id="addtitle">학생 등록</h2>
+    <form id="add" class="row"><select id="newdept" aria-label="부서"></select><input id="newgrade" placeholder="학년 (예: 2)" maxlength="12" aria-label="학년"><input id="newname" placeholder="이름" maxlength="30" aria-label="이름"><button class="primary" id="addbtn">등록</button></form>
+    <h2>엑셀로 한꺼번에 등록</h2>
+    <div class="row"><button id="template">① 등록 양식 받기</button><label for="file">② 작성한 파일 선택 (.xlsx)</label></div>
+    <input type="file" id="file" accept=".xlsx">
+    <div id="preview"></div>
+    <h2 id="count">학생 목록</h2>
+    <div class="row"><p class="muted grow">구글 시트의 ‘인명부’에서 자동으로 불러옵니다. 학년은 구분 칸에 ‘초등부 2학년’처럼, 교사는 ‘교사’라고 적습니다.</p><button id="reload">명단 새로 불러오기</button></div>
+    <div id="roster"></div>
+  </section>
+  <button id="logout">로그아웃</button>
+  </div>
+</main>
+<script src="config.js"></script>
+<script src="core.js"></script>
+<script src="sheets.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
